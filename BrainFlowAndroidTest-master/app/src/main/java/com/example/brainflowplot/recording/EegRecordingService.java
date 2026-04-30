@@ -243,7 +243,7 @@ public final class EegRecordingService extends Service
             File sessionDir = createSessionDir();
             File rawFile    = new File(sessionDir, "raw_eeg.csv");
             rawWriter = new RawFileWriter(rawFile);
-            rawWriter.open();
+            rawWriter.open(boardId);
 
             loop = new AcquisitionLoop(
                     acqHandler, boardShim, rawWriter,

@@ -49,8 +49,10 @@ public final class RawFileWriter {
     /**
      * Opens the target file in append mode. Creates parent directories if needed.
      * Writes the CSV header if and only if the file is newly created (size == 0).
+     *
+     * @param boardId The BrainFlow board ID to include in the metadata header.
      */
-    public void open() throws IOException {
+    public void open(int boardId) throws IOException {
         File parent = targetFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             throw new IOException("Cannot create directory: " + parent);
@@ -66,6 +68,8 @@ public final class RawFileWriter {
                 64 * 1024);
 
         if (newFile) {
+            writer.write("# BrainFlow Board ID: " + boardId);
+            writer.newLine();
             writer.write(HEADER);
             writer.newLine();
         }

@@ -9,10 +9,10 @@ package com.example.brainflowplot.recording;
  * declared now to keep the observable contract stable across modules.
  */
 public enum RecordingState {
-    IDLE,
-    CONNECTING,
+    NOT_FOUND,
+    STREAMING,
     RECORDING,
-    PAUSED,      // reserved for Module 2+; not emitted by Module 1
+    PAUSED,
     STOPPING,
     ERROR
 }

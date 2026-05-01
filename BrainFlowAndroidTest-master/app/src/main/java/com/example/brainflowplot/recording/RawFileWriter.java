@@ -1,44 +1,16 @@
 package com.example.brainflowplot.recording;
 
 import android.util.Log;
-
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.Charset;
+import java.util.Locale;
 
-/**
- * RawFileWriter
- *
- * Single-threaded, append-mode CSV writer for raw EEG samples. This class is
- * intentionally NOT thread-safe: it MUST only be invoked from the acquisition
- * HandlerThread ("eeg-acquisition"). Single-writer discipline keeps us
- * lock-free and avoids interleaved or torn rows under load.
- *
- * Responsibilities:
- *   - Own the BufferedWriter + underlying FileOutputStream lifecycle.
- *   - Write exactly one row per sample, in the documented column order.
- *   - Expose flush() so the acquisition loop can drive periodic flush cadence.
- *   - On close(), flush + fsync the FileDescriptor before closing, so data
- *     survives a device-level crash or OOM kill.
- *
- * File format (header written on creation only):
- *   timestamp_unix_ms,sample_index,ch1,ch2,...,ch16
- */
 public final class RawFileWriter {
 
     private static final String TAG = "RawFileWriter";
-
-    /** Fixed header per Module 1 spec (16 EEG channels). */
-    private static final String HEADER =
-            "timestamp_unix_ms,sample_index,"
-                    + "ch1,ch2,ch3,ch4,ch5,ch6,ch7,ch8,"
-                    + "ch9,ch10,ch11,ch12,ch13,ch14,ch15,ch16";
-
     private final File targetFile;
-    private FileOutputStream fos;
     private BufferedWriter writer;
     private long rowsWritten;
 
@@ -46,11 +18,7 @@ public final class RawFileWriter {
         this.targetFile = targetFile;
     }
 
-    /**
-     * Opens the target file in append mode. Creates parent directories if needed.
-     * Writes the CSV header if and only if the file is newly created (size == 0).
-     */
-    public void open() throws IOException {
+    public void open(int boardId, double samplingRate) throws IOException {
         File parent = targetFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             throw new IOException("Cannot create directory: " + parent);
@@ -58,68 +26,54 @@ public final class RawFileWriter {
 
         boolean newFile = !targetFile.exists() || targetFile.length() == 0L;
 
-        // Append mode protects against overwriting a session if the service
-        // is somehow restarted mid-session before a proper teardown.
-        fos = new FileOutputStream(targetFile, /* append */ true);
-        writer = new BufferedWriter(
-                new OutputStreamWriter(fos, Charset.forName("UTF-8")),
-                64 * 1024);
+        // Append mode protects data during Pause/Resume
+        writer = new BufferedWriter(new FileWriter(targetFile, true), 65536);
 
         if (newFile) {
-            writer.write(HEADER);
-            writer.newLine();
+            writer.write("# BrainFlow Board ID: " + boardId + "\n");
+            writer.write("# Sampling Rate: " + samplingRate + "\n");
+            writer.write("# Units: Microvolts (uV)\n");
+
+            StringBuilder header = new StringBuilder("seq_num,timestamp_unix_ms");
+            for (int i = 1; i <= 16; i++) {
+                header.append(String.format(Locale.US, ",ch%d,ch%d_pkt,ch%d_noise,ch%d_drift,ch%d_sat", i, i, i, i, i));
+            }
+            writer.write(header.toString() + "\n");
         }
-        Log.i(TAG, "Opened raw file: " + targetFile.getAbsolutePath() + " (new=" + newFile + ")");
+        Log.i(TAG, "Opened raw file: " + targetFile.getAbsolutePath());
     }
 
-    /**
-     * Append one sample row. channelValues.length must be exactly 16;
-     * upstream code pads with NaN when the board exposes fewer channels.
-     */
-    public void writeSample(long timestampMs, long sampleIndex, double[] channelValues)
-            throws IOException {
-        if (writer == null) throw new IOException("writer not open");
-        StringBuilder sb = new StringBuilder(256);
-        sb.append(timestampMs).append(',').append(sampleIndex);
-        for (double v : channelValues) {
-            sb.append(',').append(v);
+    // 4-argument writer: sequence, timestamp, channel data (16), quality metrics (16x4)
+    public void writeSample(long sampleIndex, long timestampMs, double[] chValues, double[][] qualityMetrics) throws IOException {
+        if (writer == null) return;
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.append(sampleIndex).append(',').append(timestampMs);
+
+        for (int i = 0; i < 16; i++) {
+            double val = (i < chValues.length) ? chValues[i] : Double.NaN;
+            sb.append(String.format(Locale.US, ",%.4f", val));
+
+            if (qualityMetrics != null && i < qualityMetrics.length && qualityMetrics[i] != null) {
+                sb.append(String.format(Locale.US, ",%.4f,%.4f,%.4f,%.4f",
+                        qualityMetrics[i][0], qualityMetrics[i][1], qualityMetrics[i][2], qualityMetrics[i][3]));
+            } else {
+                sb.append(",0.0,0.0,0.0,0.0");
+            }
         }
         writer.write(sb.toString());
         writer.newLine();
         rowsWritten++;
     }
 
-    /** Flushes the BufferedWriter buffer to the OS. Does NOT fsync. */
     public void flush() throws IOException {
         if (writer != null) writer.flush();
     }
 
-    /**
-     * Best-effort durable close:
-     *   1. flush BufferedWriter
-     *   2. fsync the underlying FileDescriptor
-     *   3. close streams
-     * Any step can fail independently; all are logged but never thrown, so a
-     * broken tear-down never masks the original error that caused the stop.
-     */
     public void close() {
-        try {
-            if (writer != null) writer.flush();
-        } catch (IOException e) {
-            Log.w(TAG, "flush on close failed", e);
-        }
-        try {
-            if (fos != null) fos.getFD().sync();
-        } catch (IOException e) {
-            Log.w(TAG, "fsync failed", e);
-        }
-        try { if (writer != null) writer.close(); } catch (IOException ignored) {}
-        try { if (fos != null) fos.close(); } catch (IOException ignored) {}
+        try { if (writer != null) { writer.flush(); writer.close(); } }
+        catch (IOException e) { Log.w(TAG, "flush on close failed", e); }
         writer = null;
-        fos = null;
         Log.i(TAG, "Closed raw file. rows=" + rowsWritten);
     }
-
-    public long getRowsWritten() { return rowsWritten; }
-    public File getTargetFile()   { return targetFile; }
 }

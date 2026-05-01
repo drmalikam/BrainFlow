@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#121212"
+    android:padding="8dp">
+
+    <!-- Header: Logo and Title -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="8dp">
+
+        <!-- Note: Ensure your logo is in the drawable folder named ic_logo -->
+        <ImageView
+            android:id="@+id/imgLogo"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="BrainFlow EEG Bridge v.2.1"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:textColor="#FFFFFF"
+            android:layout_marginStart="12dp"/>
+    </LinearLayout>
+
+    <!-- Status -->
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="STATUS: NOT FOUND"
+        android:textStyle="bold"
+        android:textColor="#FF5252"
+        android:textSize="16sp"
+        android:paddingBottom="4dp"/>
+
+    <!-- Session ID -->
+    <EditText
+        android:id="@+id/etSessionId"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Session_01"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#AAAAAA"
+        android:backgroundTint="#FFFFFF"
+        android:textSize="14sp"/>
+
+    <!-- Drive Selection -->
+    <Spinner
+        android:id="@+id/spinnerDrive"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#FFFFFF"
+        android:layout_marginBottom="8dp"/>
+
+    <!-- Control Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:weightSum="4">
+
+        <Button android:id="@+id/btnRefresh" android:text="REFRESH" android:textSize="12sp" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content"/>
+        <Button android:id="@+id/btnRecord" android:text="RECORD" android:textSize="12sp" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:enabled="false"/>
+        <Button android:id="@+id/btnPause" android:text="PAUSE" android:textSize="12sp" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:enabled="false"/>
+        <Button android:id="@+id/btnStop" android:text="STOP" android:textSize="12sp" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:enabled="false"/>
+    </LinearLayout>
+
+    <!-- Visualizations (Re-using your existing nav graph logic) -->
+    <FrameLayout
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#1E1E1E"
+        android:layout_marginTop="8dp">
+
+        <fragment
+            android:id="@+id/nav_host_fragment"
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:navGraph="@navigation/mobile_navigation" />
+    </FrameLayout>
+
+    <!-- Bottom Nav for Visualizations -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/nav_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#121212"
+        app:itemTextColor="#FFFFFF"
+        app:itemIconTint="#FFFFFF"
+        app:menu="@menu/bottom_nav_menu" />
+
+    <!-- 16 Channel Signal Quality Indicators (Generated in Java) -->
+    <LinearLayout
+        android:id="@+id/layoutQualityIndicators"
+        android:layout_width="match_parent"
+        android:layout_height="35dp"
+        android:orientation="horizontal"
+        android:weightSum="16"
+        android:layout_marginTop="4dp">
+    </LinearLayout>
+
+</LinearLayout>

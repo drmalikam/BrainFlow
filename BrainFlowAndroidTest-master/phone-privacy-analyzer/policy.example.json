@@ -1,0 +1,13 @@
+{
+  "_comment": "Your personal policy. Copy to policy.json and edit. Categories: Advertising, Analytics, Social, Cloud/CDN, Content, First-party, Unknown.",
+
+  "allow_categories": ["Cloud/CDN", "Content", "First-party"],
+  "deny_categories":  ["Advertising"],
+
+  "allow_domains": ["api.photovault.com"],
+  "deny_domains":  ["doubleclick.net", "adnxs.com"],
+
+  "upload_flag_bytes": 1000000,
+  "beacon_flag_count": 30,
+  "quiet_hours": [0, 1, 2, 3, 4, 5]
+}

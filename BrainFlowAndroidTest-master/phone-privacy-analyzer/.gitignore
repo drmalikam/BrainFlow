@@ -1,0 +1,9 @@
+# Python
+__pycache__/
+*.pyc
+
+# Generated reports and your personal captures/policy
+report.html
+policy.json
+*.pcap
+my_export*.csv
